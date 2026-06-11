@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#2E7D32">
+  <title>Sobre | PHAgro Notícias</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header compact">
+      <div class="brand">
+        <div class="logo-mark">PH</div>
+        <div>
+          <h1>Sobre</h1>
+          <p>Configurações e desenvolvedor</p>
+        </div>
+      </div>
+      <button id="themeToggle" class="icon-btn" aria-label="Alternar tema">🌙</button>
+    </header>
+
+    <main class="screen">
+      <section class="hero-card small">
+        <span class="eyebrow">Propósito do projeto</span>
+        <h2>PHAgro Notícias</h2>
+        <p>Aplicativo PWA mobile-first criado para que funcionários da PHAgro Projetos Agroambientais publiquem notícias e orientações sobre georreferenciamento, estremação, levantamentos topográficos, usucapião e temas de regularização. A comunidade acessa o feed para se informar de forma simples pelo celular.</p>
+      </section>
+
+      <section class="card">
+        <h2>Recursos implementados</h2>
+        <ul class="check-list">
+          <li>PWA instalável com manifest e service worker.</li>
+          <li>Modo claro/escuro com estado salvo.</li>
+          <li>Feed de notícias e tela de detalhes para leitura da comunidade.</li>
+          <li>Cadastro protegido por usuário/senha e biometria quando disponível.</li>
+          <li>Upload de imagem para capa da notícia no feed.</li>
+          <li>Vibração no envio de registros.</li>
+          <li>Sensor de movimento para atualizar o feed ou limpar o formulário.</li>
+          <li>Banco local com IndexedDB e cópia em nuvem simulada para fins acadêmicos.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>Desenvolvedor</h2>
+        <article class="developer-card">
+          <div class="avatar">SL</div>
+          <div>
+            <h3>Samuel de Lima Costa</h3>
+            <p>Curso de Sistemas de Informação - UEG, Unidade Universitária de Itaberaí.</p>
+            <div class="socials">
+              <a href="mailto:samucalima984@gmail.com">E-mail</a>
+              <a href="https://github.com/" target="_blank" rel="noopener">GitHub</a>
+              <a href="https://www.linkedin.com/" target="_blank" rel="noopener">LinkedIn</a>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="card settings-card">
+        <h2>Configurações</h2>
+        <button id="clearLocal" class="btn danger full">Limpar banco local</button>
+        <p class="muted">Use esta opção apenas para testes durante a apresentação.</p>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Navegação principal">
+      <a href="index.html">🏠<span>Home</span></a>
+      <a href="cadastro.html">➕<span>Postar</span></a>
+      <a href="detalhes.html">🔎<span>Detalhes</span></a>
+      <a class="active" href="sobre.html">⚙️<span>Sobre</span></a>
+    </nav>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="js/app.js"></script>
+</body>
+</html>
