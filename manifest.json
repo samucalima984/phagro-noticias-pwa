@@ -1,15 +1,24 @@
 {
   "name": "PHAgro Notícias",
-  "short_name": "PHAgro News",
-  "description": "PWA mobile-first para publicação de notícias técnicas da PHAgro Projetos Agroambientais.",
-  "start_url": "index.html",
+  "short_name": "PHAgro",
+  "description": "Aplicativo de notícias da PHAgro para informar a comunidade sobre georreferenciamento, estremação, levantamentos topográficos e usucapião.",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F3F7F1",
+  "background_color": "#F4F8F4",
   "theme_color": "#2E7D32",
-  "orientation": "portrait",
   "icons": [
-    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }

@@ -1,8 +1,8 @@
-const DB_NAME = 'phagro_noticias_db';
-const STORE = 'noticias';
-const CLOUD_KEY = 'phagro_cloud_noticias_backup';
+const NOME_BANCO = 'phagro_noticias_db';
+const ARMAZENAMENTO = 'noticias';
+const CHAVE_NUVEM = 'phagro_cloud_noticias_backup';
 
-const seedItems = [
+const noticiasIniciais = [
   {
     id: 'seed-1',
     titulo: 'Georreferenciamento rural: por que ele é importante para a regularização?',
@@ -10,7 +10,7 @@ const seedItems = [
     resumo: 'Entenda como o georreferenciamento ajuda a identificar corretamente os limites de um imóvel rural e apoia processos de regularização.',
     conteudo: 'O georreferenciamento é utilizado para representar uma propriedade rural com coordenadas precisas. Essa informação facilita a organização documental, evita conflitos de divisa e auxilia proprietários que precisam regularizar seus imóveis junto aos órgãos competentes.',
     publico: 'Produtores rurais e proprietários de imóveis rurais',
-    imagem: null,
+    imagem: './img/georreferenciamento.jpg',
     data: new Date().toISOString()
   },
   {
@@ -20,7 +20,7 @@ const seedItems = [
     resumo: 'Notícia explicativa sobre a estremação e sua utilidade para famílias e proprietários que precisam individualizar partes de uma área.',
     conteudo: 'A estremação pode ser utilizada quando existe uma área em condomínio e os ocupantes desejam delimitar suas partes de forma mais clara. O processo ajuda na organização do imóvel, na segurança jurídica e na redução de dúvidas sobre limites internos.',
     publico: 'Herdeiros, condôminos e proprietários rurais',
-    imagem: null,
+    imagem: './img/estremacao.jpg',
     data: new Date(Date.now() - 86400000).toISOString()
   },
   {
@@ -30,7 +30,7 @@ const seedItems = [
     resumo: 'Veja como o levantamento topográfico registra informações do terreno e apoia projetos rurais, urbanos e ambientais.',
     conteudo: 'O levantamento topográfico coleta medidas, níveis, divisas e características do terreno. Essas informações podem ser usadas em projetos, locação de obras, regularização de áreas, planejamento de construções e análise de propriedades.',
     publico: 'Proprietários urbanos, produtores rurais, construtores e empresas',
-    imagem: null,
+    imagem: './img/levantamento_topografico.jpg',
     data: new Date(Date.now() - 172800000).toISOString()
   },
   {
@@ -40,33 +40,33 @@ const seedItems = [
     resumo: 'Conteúdo informativo sobre o tema usucapião e a importância de documentos técnicos no processo.',
     conteudo: 'A usucapião é um caminho jurídico para regularização de posse quando são cumpridos requisitos legais. Em muitos casos, documentos técnicos como planta, memorial descritivo e levantamento da área ajudam a organizar o processo e apresentar informações claras sobre o imóvel.',
     publico: 'Moradores, possuidores de imóveis e famílias em processo de regularização',
-    imagem: null,
+    imagem: './img/usucapiao.jpg',
     data: new Date(Date.now() - 259200000).toISOString()
   }
 ];
 
-function $(selector) {
-  return document.querySelector(selector);
+function selecionar(seletor) {
+  return document.querySelector(seletor);
 }
 
-function toast(text) {
-  const el = $('#toast');
+function mostrarAviso(texto) {
+  const elemento = selecionar('#toast');
 
-  if (!el) {
+  if (!elemento) {
     return;
   }
 
-  el.textContent = text;
-  el.classList.add('show');
+  elemento.textContent = texto;
+  elemento.classList.add('show');
 
   setTimeout(() => {
-    el.classList.remove('show');
+    elemento.classList.remove('show');
   }, 2600);
 }
 
-function vibrate(pattern = [120, 60, 120]) {
+function vibrar(padrao = [120, 60, 120]) {
   if ('vibrate' in navigator) {
-    navigator.vibrate(pattern);
+    navigator.vibrate(padrao);
     return true;
   }
 
@@ -83,149 +83,162 @@ function vibrarNovaNoticia() {
   return false;
 }
 
-function initials(text) {
-  return (text || 'PH')
+function gerarIniciais(texto) {
+  return (texto || 'PH')
     .split(' ')
     .filter(Boolean)
     .slice(0, 2)
-    .map(w => w[0])
+    .map(palavra => palavra[0])
     .join('')
     .toUpperCase();
 }
 
-function currentPage() {
+function paginaAtual() {
   return location.pathname.split('/').pop() || 'index.html';
 }
 
-function escapeHTML(text = '') {
-  return String(text).replace(/[&<>'"]/g, char => ({
+function escaparHTML(texto = '') {
+  return String(texto).replace(/[&<>'"]/g, caractere => ({
     '&': '&amp;',
     '<': '&lt;',
     '>': '&gt;',
     "'": '&#39;',
     '"': '&quot;'
-  }[char]));
+  }[caractere]));
 }
 
-function imageOrInitials(item, className = 'feed-img') {
-  if (item.imagem) {
+function imagemOuIniciais(noticia, nomeClasse = 'feed-img') {
+  if (noticia.imagem) {
     return `
-      <div class="${className}">
-        <img src="${item.imagem}" alt="Capa da notícia: ${escapeHTML(item.titulo)}">
+      <div class="${nomeClasse}">
+        <img src="${notiaImagemSegura(noticia.imagem)}" alt="Capa da notícia: ${escaparHTML(noticia.titulo)}">
       </div>
     `;
   }
 
-  return `<div class="${className}">${initials(item.tipo)}</div>`;
+  return `<div class="${nomeClasse}">${gerarIniciais(noticia.tipo)}</div>`;
 }
 
-function openDB() {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 1);
+function notiaImagemSegura(caminhoImagem) {
+  return escaparHTML(caminhoImagem);
+}
 
-    request.onupgradeneeded = event => {
-      const db = event.target.result;
+function abrirBanco() {
+  return new Promise((resolver, rejeitar) => {
+    const requisicao = indexedDB.open(NOME_BANCO, 1);
 
-      if (!db.objectStoreNames.contains(STORE)) {
-        db.createObjectStore(STORE, { keyPath: 'id' });
+    requisicao.onupgradeneeded = evento => {
+      const banco = evento.target.result;
+
+      if (!banco.objectStoreNames.contains(ARMAZENAMENTO)) {
+        banco.createObjectStore(ARMAZENAMENTO, { keyPath: 'id' });
       }
     };
 
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    requisicao.onsuccess = () => resolver(requisicao.result);
+    requisicao.onerror = () => rejeitar(requisicao.error);
   });
 }
 
-async function dbAll() {
-  const db = await openDB();
+async function buscarTodasNoticias() {
+  const banco = await abrirBanco();
 
-  return new Promise((resolve, reject) => {
-    const req = db.transaction(STORE, 'readonly').objectStore(STORE).getAll();
+  return new Promise((resolver, rejeitar) => {
+    const requisicao = banco
+      .transaction(ARMAZENAMENTO, 'readonly')
+      .objectStore(ARMAZENAMENTO)
+      .getAll();
 
-    req.onsuccess = () => resolve(req.result || []);
-    req.onerror = () => reject(req.error);
+    requisicao.onsuccess = () => resolver(requisicao.result || []);
+    requisicao.onerror = () => rejeitar(requisicao.error);
   });
 }
 
-async function dbPut(item) {
-  const db = await openDB();
+async function salvarNoticia(noticia) {
+  const banco = await abrirBanco();
 
-  return new Promise((resolve, reject) => {
-    const req = db.transaction(STORE, 'readwrite').objectStore(STORE).put(item);
+  return new Promise((resolver, rejeitar) => {
+    const requisicao = banco
+      .transaction(ARMAZENAMENTO, 'readwrite')
+      .objectStore(ARMAZENAMENTO)
+      .put(noticia);
 
-    req.onsuccess = () => resolve();
-    req.onerror = () => reject(req.error);
+    requisicao.onsuccess = () => resolver();
+    requisicao.onerror = () => rejeitar(requisicao.error);
   });
 }
 
-async function dbClear() {
-  const db = await openDB();
+async function limparBancoLocal() {
+  const banco = await abrirBanco();
 
-  return new Promise((resolve, reject) => {
-    const req = db.transaction(STORE, 'readwrite').objectStore(STORE).clear();
+  return new Promise((resolver, rejeitar) => {
+    const requisicao = banco
+      .transaction(ARMAZENAMENTO, 'readwrite')
+      .objectStore(ARMAZENAMENTO)
+      .clear();
 
-    req.onsuccess = () => resolve();
-    req.onerror = () => reject(req.error);
+    requisicao.onsuccess = () => resolver();
+    requisicao.onerror = () => rejeitar(requisicao.error);
   });
 }
 
-async function ensureSeed() {
-  const items = await dbAll();
+async function garantirNoticiasIniciais() {
+  const noticias = await buscarTodasNoticias();
 
-  if (items.length === 0) {
-    for (const item of seedItems) {
-      await dbPut(item);
+  if (noticias.length === 0) {
+    for (const noticia of noticiasIniciais) {
+      await salvarNoticia(noticia);
     }
   }
 }
 
-async function getItems() {
-  await ensureSeed();
+async function obterNoticias() {
+  await garantirNoticiasIniciais();
 
-  return (await dbAll()).sort((a, b) => {
+  return (await buscarTodasNoticias()).sort((a, b) => {
     return new Date(b.data) - new Date(a.data);
   });
 }
 
-function syncCloudBackup(item) {
-  const list = JSON.parse(localStorage.getItem(CLOUD_KEY) || '[]');
+function sincronizarBackupNuvem(noticia) {
+  const lista = JSON.parse(localStorage.getItem(CHAVE_NUVEM) || '[]');
 
-  list.unshift({
-    ...item,
-    cloudSyncAt: new Date().toISOString()
+  lista.unshift({
+    ...noticia,
+    sincronizadoEm: new Date().toISOString()
   });
 
-  localStorage.setItem(CLOUD_KEY, JSON.stringify(list.slice(0, 100)));
+  localStorage.setItem(CHAVE_NUVEM, JSON.stringify(lista.slice(0, 100)));
 }
 
-function readImageAsDataURL(file) {
-  return new Promise((resolve, reject) => {
-    if (!file) {
-      return resolve(null);
+function lerImagemComoDataURL(arquivo) {
+  return new Promise((resolver, rejeitar) => {
+    if (!arquivo) {
+      return resolver(null);
     }
 
-    const reader = new FileReader();
+    const leitor = new FileReader();
 
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(reader.error);
+    leitor.onload = () => resolver(leitor.result);
+    leitor.onerror = () => rejeitar(leitor.error);
 
-    reader.readAsDataURL(file);
+    leitor.readAsDataURL(arquivo);
   });
 }
 
-function initTheme() {
-  const saved = localStorage.getItem('phagro_theme');
+function iniciarTema() {
+  const temaSalvo = localStorage.getItem('phagro_theme');
 
-  if (saved === 'dark') {
+  if (temaSalvo === 'dark') {
     document.body.classList.add('dark');
   }
 
-  const btn = $('#themeToggle');
+  const botaoTema = selecionar('#themeToggle');
 
-  if (btn) {
-    btn.textContent = document.body.classList.contains('dark') ? '☀️' : '🌙';
+  if (botaoTema) {
+    botaoTema.textContent = document.body.classList.contains('dark') ? '☀️' : '🌙';
 
-    btn.onclick = () => {
+    botaoTema.onclick = () => {
       document.body.classList.toggle('dark');
 
       localStorage.setItem(
@@ -233,110 +246,120 @@ function initTheme() {
         document.body.classList.contains('dark') ? 'dark' : 'light'
       );
 
-      btn.textContent = document.body.classList.contains('dark') ? '☀️' : '🌙';
+      botaoTema.textContent = document.body.classList.contains('dark') ? '☀️' : '🌙';
     };
   }
 }
 
-async function renderFeed() {
-  const list = $('#feedList');
+async function renderizarFeed() {
+  const listaFeed = selecionar('#feedList');
 
-  if (!list) {
+  if (!listaFeed) {
     return;
   }
 
-  const filter = $('#feedFilter')?.value || 'todos';
-  let items = await getItems();
+  const filtroSelecionado = selecionar('#feedFilter')?.value || 'todos';
+  let noticias = await obterNoticias();
 
-  if (filter !== 'todos') {
-    items = items.filter(item => item.tipo === filter);
+  if (filtroSelecionado !== 'todos') {
+    noticias = noticias.filter(noticia => noticia.tipo === filtroSelecionado);
   }
 
-  const audiences = new Set(items.map(item => item.publico).filter(Boolean));
+  const publicos = new Set(noticias.map(noticia => noticia.publico).filter(Boolean));
 
-  if ($('#countItems')) {
-    $('#countItems').textContent = items.length;
+  if (selecionar('#countItems')) {
+    selecionar('#countItems').textContent = noticias.length;
   }
 
-  if ($('#countAudiences')) {
-    $('#countAudiences').textContent = audiences.size;
+  if (selecionar('#countAudiences')) {
+    selecionar('#countAudiences').textContent = publicos.size;
   }
 
-  list.innerHTML = items.map(item => `
-    <a class="feed-item" href="detalhes.html?id=${encodeURIComponent(item.id)}">
-      ${imageOrInitials(item, 'feed-img')}
+  listaFeed.innerHTML = noticias.map(noticia => `
+    <a class="feed-item" href="detalhes.html?id=${encodeURIComponent(noticia.id)}">
+      ${imagemOuIniciais(noticia, 'feed-img')}
+
       <article>
-        <h3>${escapeHTML(item.titulo)}</h3>
-        <p><strong>${escapeHTML(item.tipo)}</strong> - ${escapeHTML(item.resumo)}</p>
+        <h3>${escaparHTML(noticia.titulo)}</h3>
+
+        <p>
+          <strong>${escaparHTML(noticia.tipo)}</strong> - ${escaparHTML(noticia.resumo)}
+        </p>
+
         <div class="badge-row">
-          <span class="badge">${escapeHTML(item.tipo)}</span>
-          <span class="badge">${escapeHTML(item.publico)}</span>
-          <span class="badge">${new Date(item.data).toLocaleDateString('pt-BR')}</span>
+          <span class="badge">${escaparHTML(noticia.tipo)}</span>
+          <span class="badge">${escaparHTML(noticia.publico)}</span>
+          <span class="badge">${new Date(noticia.data).toLocaleDateString('pt-BR')}</span>
         </div>
       </article>
     </a>
   `).join('');
 }
 
-async function renderDetails() {
-  const detail = $('#detailCard');
+async function renderizarDetalhes() {
+  const cardDetalhes = selecionar('#detailCard');
 
-  if (!detail) {
+  if (!cardDetalhes) {
     return;
   }
 
   const id = new URLSearchParams(location.search).get('id');
-  const items = await getItems();
-  const item = items.find(i => i.id === id) || items[0];
+  const noticias = await obterNoticias();
+  const noticia = noticias.find(item => item.id === id) || noticias[0];
 
-  detail.innerHTML = `
-    ${imageOrInitials(item, 'detail-img')}
+  cardDetalhes.innerHTML = `
+    ${imagemOuIniciais(noticia, 'detail-img')}
 
-    <span class="eyebrow">${escapeHTML(item.tipo)}</span>
+    <span class="eyebrow">${escaparHTML(noticia.tipo)}</span>
 
-    <h2>${escapeHTML(item.titulo)}</h2>
+    <h2>${escaparHTML(noticia.titulo)}</h2>
 
     <div class="detail-meta">
-      <span class="badge">${escapeHTML(item.tipo)}</span>
-      <span class="badge">${escapeHTML(item.publico)}</span>
-      <span class="badge">${new Date(item.data).toLocaleDateString('pt-BR')}</span>
+      <span class="badge">${escaparHTML(noticia.tipo)}</span>
+      <span class="badge">${escaparHTML(noticia.publico)}</span>
+      <span class="badge">${new Date(noticia.data).toLocaleDateString('pt-BR')}</span>
     </div>
 
-    <p class="muted"><strong>Público-alvo:</strong> ${escapeHTML(item.publico)}</p>
-    <p class="muted"><strong>Resumo:</strong> ${escapeHTML(item.resumo)}</p>
+    <p class="muted">
+      <strong>Público-alvo:</strong> ${escaparHTML(noticia.publico)}
+    </p>
 
-    <div class="news-content">${escapeHTML(item.conteudo)}</div>
+    <p class="muted">
+      <strong>Resumo:</strong> ${escaparHTML(noticia.resumo)}
+    </p>
+
+    <div class="news-content">${escaparHTML(noticia.conteudo)}</div>
 
     <p class="service-note">
       Notícia publicada pela PHAgro para informar e atualizar a comunidade.
     </p>
   `;
 
-  const interestBtn = $('#interestBtn');
+  const botaoInteresse = selecionar('#interestBtn');
 
-  if (interestBtn) {
-    interestBtn.onclick = () => {
-      $('#interestMsg').textContent = 'Obrigado! Sua interação foi registrada.';
-      vibrate([80, 40, 80]);
-      toast('Notícia marcada como útil.');
+  if (botaoInteresse) {
+    botaoInteresse.onclick = () => {
+      selecionar('#interestMsg').textContent = 'Obrigado! Sua interação foi registrada.';
+      vibrar([80, 40, 80]);
+      mostrarAviso('Notícia marcada como útil.');
     };
   }
 }
 
-async function biometricFlow() {
+async function fluxoBiometrico() {
   if (!window.PublicKeyCredential || !navigator.credentials || !window.isSecureContext) {
-    await new Promise(r => setTimeout(r, 350));
+    await new Promise(resolver => setTimeout(resolver, 350));
     return 'Biometria simulada liberada: o navegador atual não disponibilizou WebAuthn neste ambiente.';
   }
 
-  const challenge = crypto.getRandomValues(new Uint8Array(32));
-  const saved = localStorage.getItem('phagro_webauthn_ready');
+  const desafio = crypto.getRandomValues(new Uint8Array(32));
+  const biometriaSalva = localStorage.getItem('phagro_webauthn_ready');
 
   try {
-    if (!saved) {
+    if (!biometriaSalva) {
       await navigator.credentials.create({
         publicKey: {
-          challenge,
+          challenge: desafio,
           rp: {
             name: 'PHAgro Notícias'
           },
@@ -366,7 +389,7 @@ async function biometricFlow() {
 
     await navigator.credentials.get({
       publicKey: {
-        challenge,
+        challenge: desafio,
         userVerification: 'preferred',
         timeout: 60000,
         allowCredentials: []
@@ -374,114 +397,109 @@ async function biometricFlow() {
     });
 
     return 'Biometria validada com sucesso.';
-  } catch (error) {
+  } catch (erro) {
     return 'Biometria não concluída. Para teste acadêmico, o acesso foi liberado após usuário e senha.';
   }
 }
 
-function unlockCadastro(message) {
+function liberarCadastro(mensagem) {
   sessionStorage.setItem('phagro_auth_ok', '1');
 
-  $('#authGate')?.classList.add('hidden');
-  $('#cadastroArea')?.classList.remove('hidden');
+  selecionar('#authGate')?.classList.add('hidden');
+  selecionar('#cadastroArea')?.classList.remove('hidden');
 
-  const msg = $('#formReturn');
+  const mensagemFormulario = selecionar('#formReturn');
 
-  if (msg) {
-    msg.textContent = message || '';
+  if (mensagemFormulario) {
+    mensagemFormulario.textContent = mensagem || '';
   }
 }
 
-function initImagePreview() {
-  const input = $('#imagemCapa');
-  const preview = $('#imagePreview');
+function iniciarPreviewImagem() {
+  const campoImagem = selecionar('#imagemCapa');
+  const previewImagem = selecionar('#imagePreview');
 
-  if (!input || !preview) {
+  if (!campoImagem || !previewImagem) {
     return;
   }
 
-  input.addEventListener('change', async () => {
-    const file = input.files[0];
+  campoImagem.addEventListener('change', async () => {
+    const arquivo = campoImagem.files[0];
 
-    if (!file) {
-      preview.classList.add('hidden');
-      preview.innerHTML = '';
+    if (!arquivo) {
+      previewImagem.classList.add('hidden');
+      previewImagem.innerHTML = '';
       return;
     }
 
-    const dataUrl = await readImageAsDataURL(file);
+    const imagemDataURL = await lerImagemComoDataURL(arquivo);
 
-    preview.innerHTML = `<img src="${dataUrl}" alt="Prévia da capa da notícia">`;
-    preview.classList.remove('hidden');
+    previewImagem.innerHTML = `<img src="${imagemDataURL}" alt="Prévia da capa da notícia">`;
+    previewImagem.classList.remove('hidden');
   });
 }
 
-function initCadastro() {
-  if (!$('#contribForm')) {
+function iniciarCadastro() {
+  if (!selecionar('#contribForm')) {
     return;
   }
 
-  initImagePreview();
+  iniciarPreviewImagem();
 
   if (sessionStorage.getItem('phagro_auth_ok') === '1') {
-    unlockCadastro('Acesso já validado nesta sessão.');
+    liberarCadastro('Acesso já validado nesta sessão.');
   }
 
-  const authMessage = $('#authMessage');
+  const mensagemAutenticacao = selecionar('#authMessage');
 
-  const validate = async () => {
-    const user = $('#loginUser').value.trim();
-    const pass = $('#loginPass').value.trim();
+  const validarLogin = async () => {
+    const usuario = selecionar('#loginUser').value.trim();
+    const senha = selecionar('#loginPass').value.trim();
 
-    if (user !== 'samuel' || pass !== 'phagro2026') {
-      authMessage.textContent = 'Usuário ou senha incorretos.';
-      vibrate([180]);
+    if (usuario !== 'admin' || senha !== '2026') {
+      mensagemAutenticacao.textContent = 'Usuário ou senha incorretos.';
+      vibrar([180]);
       return;
     }
 
-    authMessage.textContent = 'Abrindo verificação biométrica...';
+    mensagemAutenticacao.textContent = 'Abrindo verificação biométrica...';
 
-    const result = await biometricFlow();
+    const resultado = await fluxoBiometrico();
 
-    unlockCadastro(result);
-    toast('Publicação liberada.');
+    liberarCadastro(resultado);
+    mostrarAviso('Publicação liberada.');
   };
 
-  $('#loginForm')?.addEventListener('submit', e => {
-    e.preventDefault();
-    validate();
+  selecionar('#loginForm')?.addEventListener('submit', evento => {
+    evento.preventDefault();
+    validarLogin();
   });
 
-  $('#bioButton')?.addEventListener('click', async () => {
-    const result = await biometricFlow();
-    authMessage.textContent = result;
+  selecionar('#bioButton')?.addEventListener('click', async () => {
+    const resultado = await fluxoBiometrico();
+    mensagemAutenticacao.textContent = resultado;
   });
 
-  $('#contribForm')?.addEventListener('submit', async e => {
-    e.preventDefault();
+  selecionar('#contribForm')?.addEventListener('submit', async evento => {
+    evento.preventDefault();
 
-    /*
-      A vibração foi colocada logo no começo do envio.
-      Em muitos celulares, o navegador só permite vibrar quando o comando acontece
-      diretamente depois de uma ação do usuário, como tocar no botão de publicar.
-    */
     const vibrou = vibrarNovaNoticia();
 
-    const titulo = $('#tituloNoticia').value.trim();
-    const tipo = $('#tipoServico').value;
-    const publico = $('#publicoAlvo').value.trim();
-    const resumo = $('#resumoNoticia').value.trim();
-    const conteudo = $('#conteudoNoticia').value.trim();
+    const titulo = selecionar('#tituloNoticia').value.trim();
+    const tipo = selecionar('#tipoServico').value;
+    const publico = selecionar('#publicoAlvo').value.trim();
+    const resumo = selecionar('#resumoNoticia').value.trim();
+    const conteudo = selecionar('#conteudoNoticia').value.trim();
 
     if (!titulo || !tipo || !publico || !resumo || !conteudo) {
-      $('#formReturn').textContent = 'Preencha todos os campos obrigatórios antes de publicar.';
-      vibrate([100]);
+      selecionar('#formReturn').textContent = 'Preencha todos os campos obrigatórios antes de publicar.';
+      vibrar([100]);
       return;
     }
 
-    const imagem = await readImageAsDataURL($('#imagemCapa').files[0]);
+    const imagem = await lerImagemComoDataURL(selecionar('#imagemCapa').files[0]);
 
-    const item = {
+    const noticia = {
       id: 'noticia-' + Date.now(),
       titulo,
       tipo,
@@ -492,101 +510,99 @@ function initCadastro() {
       data: new Date().toISOString()
     };
 
-    await dbPut(item);
-    syncCloudBackup(item);
+    await salvarNoticia(noticia);
+    sincronizarBackupNuvem(noticia);
 
-    $('#formReturn').textContent = vibrou
+    selecionar('#formReturn').textContent = vibrou
       ? 'Notícia publicada no feed! O celular vibrou para confirmar o envio.'
       : 'Notícia publicada no feed! Este navegador não suporta vibração, então foi exibido apenas o aviso visual.';
 
-    $('#contribForm').reset();
+    selecionar('#contribForm').reset();
 
-    $('#imagePreview')?.classList.add('hidden');
+    selecionar('#imagePreview')?.classList.add('hidden');
 
-    if ($('#imagePreview')) {
-      $('#imagePreview').innerHTML = '';
+    if (selecionar('#imagePreview')) {
+      selecionar('#imagePreview').innerHTML = '';
     }
 
-    toast('Notícia publicada no feed!');
+    mostrarAviso('Notícia publicada no feed!');
   });
 }
 
-function initShake() {
-  let last = 0;
-  let lastX = 0;
-  let lastY = 0;
-  let lastZ = 0;
+function iniciarSensorMovimento() {
+  let ultimoMovimento = 0;
+  let ultimoX = 0;
+  let ultimoY = 0;
+  let ultimoZ = 0;
 
-  window.addEventListener('devicemotion', event => {
-    const acc = event.accelerationIncludingGravity;
+  window.addEventListener('devicemotion', evento => {
+    const aceleracao = evento.accelerationIncludingGravity;
 
-    if (!acc) {
+    if (!aceleracao) {
       return;
     }
 
-    const now = Date.now();
+    const agora = Date.now();
 
-    if (now - last < 850) {
+    if (agora - ultimoMovimento < 850) {
       return;
     }
 
-    const delta = Math.abs(
-      (acc.x || 0) +
-      (acc.y || 0) +
-      (acc.z || 0) -
-      lastX -
-      lastY -
-      lastZ
+    const variacao = Math.abs(
+      (aceleracao.x || 0) +
+      (aceleracao.y || 0) +
+      (aceleracao.z || 0) -
+      ultimoX -
+      ultimoY -
+      ultimoZ
     );
 
-    if (delta > 24) {
-      last = now;
+    if (variacao > 24) {
+      ultimoMovimento = agora;
 
-      if (currentPage() === 'cadastro.html' && $('#contribForm')) {
-        $('#contribForm').reset();
-        $('#imagePreview')?.classList.add('hidden');
-        toast('Campos limpos pelo sensor de movimento.');
-        vibrate([60]);
+      if (paginaAtual() === 'cadastro.html' && selecionar('#contribForm')) {
+        selecionar('#contribForm').reset();
+        selecionar('#imagePreview')?.classList.add('hidden');
+        mostrarAviso('Campos limpos pelo sensor de movimento.');
+        vibrar([60]);
       }
 
-      if (currentPage() === 'index.html') {
-        renderFeed();
-        toast('Feed de notícias atualizado pelo sensor de movimento.');
-        vibrate([60]);
+      if (paginaAtual() === 'index.html') {
+        renderizarFeed();
+        mostrarAviso('Feed de notícias atualizado pelo sensor de movimento.');
+        vibrar([60]);
       }
     }
 
-    lastX = acc.x || 0;
-    lastY = acc.y || 0;
-    lastZ = acc.z || 0;
+    ultimoX = aceleracao.x || 0;
+    ultimoY = aceleracao.y || 0;
+    ultimoZ = aceleracao.z || 0;
   });
 }
 
-function registerSW() {
+function registrarServiceWorker() {
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker
+      .register('./sw.js', { scope: './' })
+      .then(() => {
+        console.log('Service Worker registrado com sucesso.');
+      })
+      .catch(erro => {
+        console.log('Erro ao registrar Service Worker:', erro);
+      });
+  } else {
+    console.log('Este navegador não suporta Service Worker.');
   }
 }
 
-function initSettings() {
-  $('#clearLocal')?.addEventListener('click', async () => {
-    await dbClear();
-    localStorage.removeItem(CLOUD_KEY);
-
-    toast('Banco local limpo. Notícias iniciais serão recriadas na próxima abertura.');
-    vibrate([120]);
-  });
-}
-
 document.addEventListener('DOMContentLoaded', async () => {
-  initTheme();
-  registerSW();
-  initCadastro();
-  initShake();
-  initSettings();
+  iniciarTema();
+  registrarServiceWorker();
+  iniciarCadastro();
+  iniciarSensorMovimento();
 
-  $('#feedFilter')?.addEventListener('change', renderFeed);
+  selecionar('#feedFilter')?.addEventListener('change', renderizarFeed);
 
-  await renderFeed();
-  await renderDetails();
+  await renderizarFeed();
+  await renderizarDetalhes();
 });
